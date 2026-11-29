@@ -5337,7 +5337,8 @@ function arReach() { return arHeroRange(M().h.id, isRat()); }
 function arTouchDragA() { if (typeof skAim !== 'undefined' && skAim && skAim.btn === 0 && skAim.c && skAim.o && Math.hypot(skAim.c.x - skAim.o.x, skAim.c.y - skAim.o.y) > 8) { const a = Math.atan2(skAim.c.y - skAim.o.y, skAim.c.x - skAim.o.x); AR.tAim = {a, t: G.t}; return a; } return null; }
 function arAimPt() { if (TOUCH || !mouse || mouse.t < 0) { let an = G.aimF !== undefined ? G.aimF : ((G.face || 1) > 0 ? 0 : Math.PI);
     const da = TOUCH ? arTouchDragA() : null; if (da !== null) an = da; else if (TOUCH && AR.tAim && G.t - AR.tAim.t < 0.4) an = AR.tAim.a;
-    return {x: G.x + Math.cos(an) * 60, y: G.y + Math.sin(an) * 60}; } return {x: G.x + mouse.x - Ww / 2, y: G.y + mouse.y - Hw / 2}; }
+    let dist = 60; if (TOUCH && da !== null && G.h && (G.h.id === 'volt' || G.h.id === 'luna' || (G.h.id === 'mirror' && M().s.stance))) { const R = G.h.id === 'mirror' ? MIRROR_R : arReach(), ai = aimInfo(R, 0); dist = Math.max(8, Math.min(R * arIsoK(an), ai.d)); }   // circle hunters: how far you drag is how far it lands, same spot as the guide ring
+    return {x: G.x + Math.cos(an) * dist, y: G.y + Math.sin(an) * dist}; } return {x: G.x + mouse.x - Ww / 2, y: G.y + mouse.y - Hw / 2}; }
 // a basic attack only goes for an enemy in the direction you aim: ranged hunters need it near the aim line,
 // melee hunters within the front of the swing; attacks centred on the hunter (Bulwark's stomps, Mirror's twin slash) still hit all around
 function arInAim(e, R) { if (arRangeCentred(M().h.id, isRat())) return true; const p = arAimPt(), a = Math.atan2(p.y - G.y, p.x - G.x), dx = e.x - G.x, dy = (e.y - 4) - (G.y - 4), d = Math.hypot(dx, dy), er = e.r || 6;
@@ -5762,7 +5763,7 @@ function arShopPanel() { const k = S * DPR, U = (x, y) => [(x + TXO.x) * k, (y +
   const list = tab === 'MY BUILD' ? arBuildOf(M().h.id).map(id => SHOP_BY[id]).filter(Boolean) : SHOP.filter(i => i.g === tab), sel = SHOP_BY[AR.shopSel] || list[0], RH = list.length > 5 ? 25 : list.length > 3 ? 43 : 50, IH = RH - 2, CMP = RH < 30;
   list.forEach((it, i) => { const y = y0 + 44 + i * RH, on = it === sel; rect(x0 + 6, y, 230, IH, on ? '#FCCC3C' : '#12302D'); rect(x0 + 7, y + 1, 228, IH - 2, on ? '#2C625C' : '#163A37');
     if (CMP) { img(it.id, x0 + 9, y + 2, IH - 4); txt(it.n, x0 + 34, y + 7, 5, '#FFFFFF', 'left'); txt(`${it.pr}`, x0 + 230, y + 7, 5, '#FCCC3C', 'right'); txt(it.l[0], x0 + 34, y + 17, 4, '#BFE3FF', 'left');
-      if (it.nw) { rect(x0 + 7, y + 1, 12, 6, '#E24B4A'); txt('NEW', x0 + 13, y + 4, 3, '#FFFFFF'); } if (AR.inv.includes(it.id)) txt('OWNED', x0 + 230, y + 17, 4, '#97C459', 'right'); }
+      if (AR.inv.includes(it.id)) txt('OWNED', x0 + 230, y + 17, 4, '#97C459', 'right'); }
     else { if (tab === 'MY BUILD') txt(String(i + 1), x0 + 232 - 3, y + IH - 9, 4, '#9CC8BE', 'right'); img(it.id, x0 + 10, y + 4, IH - 8); txt(it.n, x0 + 52, y + 9, 6, '#FFFFFF', 'left'); txt(`${it.pr}`, x0 + 230, y + 9, 6, '#FCCC3C', 'right');
     it.l.slice(0, 2).forEach((l, j) => txt(l, x0 + 52, y + 21 + j * 9, 4, '#BFE3FF', 'left')); if (AR.inv.includes(it.id)) txt('OWNED', x0 + 200, y + IH - 9, 4, '#97C459', 'right'); }
     if ((AR.prio || []).includes(it.id)) { rect(x0 + 222, y + 2, 12, 7, '#FCCC3C'); txt('NEXT', x0 + 228, y + 5.5, 3, '#3A2A10'); }
@@ -5777,7 +5778,7 @@ function arShopPanel() { const k = S * DPR, U = (x, y) => [(x + TXO.x) * k, (y +
   const E = AR.elx || {}; let ex = x0 + 160; for (const [c, col] of [['r', '#E24B4A'], ['b', '#5A8AF0'], ['g', '#5FB14A']]) if (E[c] > 0) { txt(`${Math.ceil(E[c])}S`, ex, by + 12, 5, col, 'left'); ex += 28; } }
 // clicks: the SHOP button opens the panel; inside the panel buttons work; a click outside closes it
 addEventListener('pointerdown', ev => { if (!AR.on || typeof screen === 'undefined' || screen !== 'play') return; const r = cv.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * Ww, y = (ev.clientY - r.top) / r.height * Hw;
-  if (AR.shopOpen) { const h = (AR.shopHits || []).filter(q => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h).pop(); if (h) h.f(); else AR.shopOpen = false; ev.stopImmediatePropagation(); ev.preventDefault(); return; }
+  if (AR.shopOpen) { const sf = AR.shopF || 1, xs = x / sf, ys = y / sf, h = (AR.shopHits || []).filter(q => xs >= q.x && xs <= q.x + q.w && ys >= q.y && ys <= q.y + q.h).pop(); if (h) h.f(); else AR.shopOpen = false; ev.stopImmediatePropagation(); ev.preventDefault(); return; }
   const q_ = AR.qbRect; if (q_ && x >= q_.x && x <= q_.x + q_.w && y >= q_.y && y <= q_.y + q_.h) { arBuy(q_.id); arWord('BOUGHT ' + SHOP_BY[q_.id].n.toUpperCase(), G.x, G.y - 40, '#FCCC3C'); ev.stopImmediatePropagation(); ev.preventDefault(); return; }
   if (x >= Ww - 81 && x <= Ww - 81 + 77 && y >= 44 && y <= 58) { AR.shopOpen = true; ev.stopImmediatePropagation(); ev.preventDefault(); } }, true);
 addEventListener('keydown', ev => { if (AR.on && screen === 'play' && (ev.key === 'b' || ev.key === 'B') && !(document.activeElement && document.activeElement.tagName === 'INPUT')) AR.shopOpen = !AR.shopOpen; });
@@ -5932,7 +5933,7 @@ const BPX = {"A":[".######.","########","##....##","##....##","########","######
   try { TC.clear(); } catch (e) {} }
 
 /* the shop and the score panel are drawn last of all, so nothing (gold, labels, buttons, the mic row) shows through them */
-{ const d0 = draw; draw = function () { const r = d0.apply(this, arguments); if (AR.on && screen === 'play' && G && (AR.shopOpen || AR.sbOpen)) { const t0 = TXO; TXO = AR.panTXO || {x: 0, y: 0}; try { if (AR.sbOpen) arScoreboard(); if (AR.shopOpen) arShopPanel(); } finally { TXO = t0; } } return r; }; }
+{ const d0 = draw; draw = function () { const r = d0.apply(this, arguments); if (AR.on && screen === 'play' && G && (AR.shopOpen || AR.sbOpen)) { const t0 = TXO; TXO = AR.panTXO || {x: 0, y: 0}; try { if (AR.sbOpen) arScoreboard(); if (AR.shopOpen) { const f = Math.max(1, Math.min(2, Math.floor(Math.min(W / 486, H / 300) * 20) / 20)); AR.shopF = f; const s0 = [S, W, H, TXO]; S *= f; W /= f; H /= f; TXO = {x: TXO.x / f, y: TXO.y / f}; try { arShopPanel(); } finally { S = s0[0]; W = s0[1]; H = s0[2]; TXO = s0[3]; } } } finally { TXO = t0; } } return r; }; }
 /* every hunter has an ATTACK button (R) in the arena, by day and by night, so attacks work on a tablet too */
 { const b0 = btns; btns = function () { if (!(AR.on && G && G.h)) return b0(); const h = G.h, sb = h.btn, nb = h.nbtn; h.btn = true; h.nbtn = true; try { return b0(); } finally { h.btn = sb; h.nbtn = nb; } }; }
 /* the minimap is just a minimap in the arena: clicking it (or Tab) opens nothing */
@@ -6111,12 +6112,16 @@ Object.assign(KIT.wren, {
   s3(m) { AR.tailT = G.t + 10; for (const q of arMates()) if (Math.hypot(q.x - G.x, q.y - G.y) <= 120) arSend({t: 'tail', to: q.id}); ring(G.x, G.y, 120, '255,248,220', 0.4); word('TAILWIND', G.x, G.y - 30, '#FFF8D8'); sfx('dash'); }});
 Object.assign(KIT.vitra, {
   pas: 'Kiln Heart: stand still a moment and her next shards burn', rp: 'Tempered: at night her dome is 30% bigger and her bubble lasts longer',
-  ab3: 'Stained Glass Dome (10s): a dome around her for 5s. Teammates inside cannot be hurt, no projectile goes in or out of it', ab1: 'Pane (10s): a glass wall where you aim for 40s; then it shatters outward and hurts enemies near it. The wall lasts longer than the cooldown, so she can have several', ab2: 'Blown Bubble (14s): seals the teammate nearest where you aim (or herself) in glass: cleansed, immune to stuns, slows and freezes for 6s, untouchable for the first 1s',
+  ab3: 'Stained Glass Dome (10s): a dome around her for 5s. Teammates inside cannot be hurt. Enemies are pushed out and cannot walk in, and no projectile goes in or out of it', ab1: 'Pane (10s): a glass wall where you aim for 40s; then it shatters outward and hurts enemies near it. The wall lasts longer than the cooldown, so she can have several', ab2: 'Blown Bubble (14s): seals the teammate nearest where you aim (or herself) in glass: cleansed, immune to stuns, slows and freezes for 6s, untouchable for the first 1s',
   cd1: 10, cd2: 14, cd3: 18, ind3: ['ring', 90],
   s2() { const a = arAimPt(); let t = null, bd = 160; for (const q of arMates()) { const d = Math.hypot(q.x - a.x, q.y - a.y); if (d < bd && Math.hypot(q.x - G.x, q.y - G.y) < 160) { bd = d; t = q; } } const long = G.night ? 0.5 : 0;
     if (t) arSend({t: 'heal', to: t.id, p: 0, cleanse: 1, ccImm: 6 + long, bub: 1 + long}); else { AR.cc = []; G.lock = 0; AR.slowT = 0; AR.ccImmT = G.t + 6 + long; G.inv = Math.max(G.inv || 0, 1 + long); AR.bubInv = G.t + 1 + long; AR.bubT = G.t + 6 + long; word('BUBBLE', G.x, G.y - 30, '#BFF4F8'); } sfx('freeze'); },
-  s3() { arTeamZone({k: 'vdome', x: G.x, y: G.y, r: G.night ? 117 : 90, life: 5}); sfx('level'); }});
-ZONE.vdome = {tick(z) { if (arIsoD(G.x - z.x, G.y - z.y) < z.r) AR.domeT = G.t + 0.3;
+  s3() { arTeamZone({k: 'vdome', x: G.x, y: G.y, r: G.night ? 117 : 90, life: 5, team: AR.team}); sfx('level'); }});
+ZONE.vdome = {tick(z, dt) { const mine = z.team === undefined || z.team === AR.team;
+    // a wall of glass: enemies are pushed out and cannot step in (your own team walks in and out freely)
+    if (!mine) { const dx = G.x - z.x, dy = G.y - z.y, dd = arIsoD(dx, dy); if (dd < z.r + 3 && AR.deadT <= 0 && !G.dead) { const a = Math.atan2(dy * arIsoY(), dx), o = {x: G.x, y: G.y}, st = Math.min(z.r + 4 - dd, 320 * (dt || 0.016)); tryMove(o, Math.cos(a) * st, Math.sin(a) * st / arIsoY(), true); G.x = o.x; G.y = o.y; } }
+    else for (const e of G.en) { if (e.dead || e.static || e.boss || (e.lane && e.team === AR.team) || e.charm >= 1e8) continue; const dx = e.x - z.x, dy = e.y - z.y, dd = arIsoD(dx, dy); if (dd < z.r + 2) { const a = Math.atan2(dy * arIsoY(), dx), st = Math.min(z.r + 3 - dd, 300 * (dt || 0.016)); e.x += Math.cos(a) * st; e.y += Math.sin(a) * st / arIsoY(); } }
+    if (mine && arIsoD(G.x - z.x, G.y - z.y) < z.r) AR.domeT = G.t + 0.3;
     for (const sh of G.shots) { if (sh.life <= 0) continue; const inn = arIsoD(sh.x - z.x, sh.y - z.y) < z.r; if (sh._din === undefined) sh._din = inn; else if (sh._din !== inn) { sh.life = 0; sparks(sh.x, sh.y, 4, '#E8FFFF', '#BFF4F8', 40); } } }, draw(z) { return ZONE.dome.draw(z); }};
 /* ===================== rules from the item talk: attack speed, cooldowns, energy heroes, Mirror's reach ===================== */
 // remember when a basic attack or a skill went out, so hits that land later still count as basic attacks (crits, Ironstep, Briar)
@@ -6149,7 +6154,7 @@ function arEnBar(v, cost, col, lab) { const w = 90, x0 = Math.round(W / 2 - w / 
     else { AR.anuHold = 0; AR.anuRdy = 0; }
     const f0 = m.fireT; const r = a0.call(this, m, dt, rat); if (m.fireT > f0 + 0.3) AR.anuEn = Math.min(100, AR.anuEn + 6 * arEnGain()); return r; };
   const tk = K.tick; K.tick = function (m, dt, on, rat) { if (tk) tk.call(this, m, dt, on, rat); if (!AR.on || !on || AR.anuEn === undefined) return; if (G.zones.some(z => z.k === 'heal' && !z.ghost && Math.hypot(z.x - G.x, z.y - G.y) < (z.r || 60))) AR.anuEn = Math.min(100, AR.anuEn + 15 * dt * arEnGain());
-    if (!AR.anuLz) AR.anuEn = Math.min(100, AR.anuEn + 10 * dt * arEnGain()); };
+    if (!AR.anuLz) AR.anuEn = Math.min(100, AR.anuEn + 1 * dt * arEnGain()); };
   }
 // MIRROR: her stance stays up while she moves; she can only send a clone to an enemy within 240, shown by a glassy ring
 const MIRROR_R = 240;
@@ -6569,7 +6574,7 @@ function arPose(k) { const s = M().s; s.poseK = k; s.poseN = (s.poseN || 0) + 1;
 function arPoseKey(m, rat) { const s = m.s || {}; if (!s.poseK) return null; let st;
   if (s === M().s) st = AR.myPose; else { const seen = AR.poseSeen[s.pid] || {}; if (seen.n !== s.poseN) AR.poseSeen[s.pid] = {n: s.poseN, t: G.t, k: s.poseK}; st = AR.poseSeen[s.pid]; }
   if (!st) return null; const P = AR_POSE[st.k]; if (!P || !!P[2] !== !!rat) return null; const dt = G.t - st.t; for (let i = 0; i < 3; i++) if (dt < P[1][i]) { const key = P[0] + P[3][i]; return I[key] ? key : null; } return null; }
-for (const id in KIT) { const K = KIT[id], so = K.sprOf; K.sprOf = function (m, rat) { if (AR.on) { const k = arPoseKey(m, rat); if (k) return k; } return so ? so.call(this, m, rat) : null; }; }
+for (const id in KIT) { const K = KIT[id], so = K.sprOf; K.sprOf = function (m, rat) { if (AR.on && !(id === 'bulwark' && m.s.shield)) { const k = arPoseKey(m, rat); if (k) return k; } return so ? so.call(this, m, rat) : null; }; }
 // every other scratching rat gets the claw scratch in its own colour (the old white bracket is gone)
 // batch 2 (the shooters: Shade with his bazooka, Sable, Regina, Brine, Ash, Volt, Kage)
 { const SP = {"pz_shade_d": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAAAgCAYAAACxSj5wAAACBElEQVR4Xu2YsU8CMRTGH8ZEBi+4Omji4nKjLiYkBBc33RzVDQnMDu46uJkoyW3iYuIfYMKiYXLRxIXVgQFXyTHgdKYHxQLX9rWlBkJ/CYEjl+/1fbz2vQPA4XA4HFNLCrMy3/cj3n2NRgOlwcOmNsUkhjQ5Ih6GP9wEPW9J2ySb2qw5Jutf4GbuiHEGSViU3cDydn82dnu+dK0iwcWmNkUnhpJBhO2jq0HAQvAKYfh3bYpNbYpqDKMtFhR24riiLqGLTW0KJoZyBemUKRab2rrbDGVQ0sIp5AwymYVsaotMwa7faIvNA8JBEXO26FaPTW3KJGJwDWKnXM/LxDGXjx/j9071kCmeLuRyB/F1pXIpnczpoU6nW1XtqHketZ+fYOXkQ/rj6sZgQZ1BLF83e4PLXnJpqNdr/cS3onKwCcXsA8qoUTDasHYBmV2A7zuIZCYlgYnBrl/ZoHG6Q9usmH1PXJge49qnzQ1UBeERr38CBv0vqXXcNp4UrotJ0DZINL+YYlObgo2hbNBquTboPLqQ0YD8j0QIw3b8Tjoj0SavfCmAl9tC3AAwrVoF1fUrG0QhSdhkWvS1DZoXnEEShG2eTrk9utCp7vc/p2W6KGZBX6mCdJ+7sEyjvrCCWq3PodxoR0n6Xie5WdBXqqB5RPpEzJpCq2R0NtGpHgJPZ1b0HQDwC/ZlJmLbUZccAAAAAElFTkSuQmCC", "pz_shade_b": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAAAgCAYAAACxSj5wAAACJUlEQVR4Xu2YP0gDMRTGX0XQwUM7urmfg6CLm8XByT+To4pLwRbcFCk4CCK6CVXoqJuOIoqLugni0MFuIlJpncsVqVA4ydWrZ8wlL0kDLb0fCFrC99599yUvFSAiIiIiom2JYTqzbdsNW1coFFAaLEzp0ujUET4cEXecr1AfLatPySRTuixzdPrvwSSom4kMEtArWhDk6XTj3/JE6lBGgokpXRqVOlIGESaWDpp1k7kHcJzfv3UwpUsjW0dri+WSk1593pRQwZQuDaaOdIJUYorBlK7uNkMZxGreh5xBqnchU7oYU7D9a22xboB7UdQ5W3ipMqVL04o6oVsseNNdWB1VCYtLm3R5ceZubu3A/t42rKUzSrrP1/Nu5fYKhlbywpfr36B1+g8tEjSoXv+EsakRtEn5+zeIx+PMFBGTiDkEFd1SqQTwngGRSa3qH3UGyZhD4K0nCTrO7grXsfB0EebQ6PSPSpBlDXo1B5bP4SM706zf+LzGfJiwMyj4Zlupyzp//C2mUwc15kWojnkRpnRpeHVQW4wF7w6jgyldGmwdaYOG0zfNyKpA3lax+BIj/0dynIr3Uz1Z9DSJ9uzjtCd7d7QOtj3u6oxqFrL9Sxvkk0jlVPxB0y76ygZ1C5FBArhTzB+PDWpQPZn7+b1fpIuiE/SlEmR67LajPjdB5fLrnyT4E4X1ucrDdYK+VIK6EeE34qApfkrou4lKeghhOp2iHwEA3z9OUyQR4Zl/AAAAAElFTkSuQmCC", "pz_sable_d": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAAAgCAYAAACxSj5wAAACBUlEQVR4XmNgGAWjYBSMglEwaAEjIZdpa2v/J6Tm6tWrBM3BBQa7+Sz4PA9yvIDTM0Lhw6DNoP2fnEAaCuYzEfT9CAejAUQA4M1i6GBDaC9W4xz2YRcnFQxG88lOQQ6Z1AkUXGCwmE92AI0UQHYAHZheTNMwGizmkx1AIwXgbeAR0075sE8Ko6FY5aX1v23bNYKNx8FoPrrbqZqCLl88TrDVTQmgpfm4zMYZQKDY/a96j+H94x9E+Qlkga6+JcFUAwOkmk8qoJb5JLWDQAA5wARlOcBipAYOPoDNfGoCUs2nOIutWDaHgZSUM9QAWQG047cj2J8zUrYxSHy8jtXPtCwv6AlIzmIg4MG6HxxIK1bOZEj0sGPoqkqgaeH8+tA8sPkv6BkyUEBWAIECh7M8hCER5Gh+TYaytiSUwhlUVTKEp1PknYNFU8H6Qf08UTuI+dRMlcjm4wMkZzFQwRypdBxuZkRUClaHk1sugcyHFf60AKSaT1YKAoGA1bCuhhQ4MKhZk6GbTwuA7H6qpiBcABZItPDMQAKSsxg+QG62IhbQ0nxcZuPNYgbfNCFuv8nAcPHpT7g/9KXZ4ewPDAhxUsFQMJ+kFETOwDwpYDCaj7PvBOrLyHP+RvHfw++sYD42cVI9N1TMJykFjURAcDwIOVBgqQR9so/U1AMDuMwZKuaPAgYGBgA2TRVmgJiMhwAAAABJRU5ErkJggg==", "pz_regina_d": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAAAgCAYAAACxSj5wAAACHUlEQVR4Xu2YLUzDUBDH38gMCD4SFAkkWLqAYAg+JAKDBwkaBYaPBALhQ+HQJCjQYCBBYAiCIQarJhkBCQGxmZFHrkubt/a1vXtts9fQn1mXvv179++9u3aMZWQkjmEY3L6I33EUUq0PwTdKMxw+/Y6jmqOzfh6bXPmsz1kqHseFrvod1AQ/drqpPyGhmz7ZoIHdH1LCVHTTD9xidvOs/fYG5PlF9cAhDfq+BkHwD6fDysmHkRZ9dJMG8p0rkrzXwrxAo6M+uQfZTCzGZ4wMXfSVDbJ5PD9uedCLm3brKxsEgSeJLvqoHiTvDU1gK5immYtils76yhUkQ3ynSoJ26KMqqFE/sfKdXH715G1XDwRfHB+D85xaUVh90IXrJKUviz/QoLulTzZv3jumVCreuigUCuSAbVT0IQnTNL2BSFDRd4OqIJErY9r5apsXZ+lj9Hl1k+eGDpX6HkZfJNQgUdBN/eXGmjb766vWqXfUfW2Fou8UzuAB41WGMomiL4s/1KAgbhf22EbumzHWvJnF/sDlZNz6Dm9bTLWCRDDxS6cYbJkj3oNKCLtOJKp+mDlR9UlbzI/Zi23WNTrn9IE4+xDgp196KvvGRAEbf6TnoNrzNb8cmbL+ioXRC8FTR3AQbn2VEU/Rl8Wv3INg/7qJ0xxd9CNV0H8gMygEj0GUCWADkwzbpNOmn1UQtYIyWpG+z2C3iwhlgqVdPyMDzx/qeYQ0FpSsLAAAAABJRU5ErkJggg==", "pz_brine_d": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAAAgCAYAAACxSj5wAAACIklEQVR4Xu2Xv0sCYRjHX0MwEjdpE4eGIOeg0fQPOGiy1pwuKGpxaxQaG3RzrabAIYcga8qgSeLcxbWhkKhAMO68O/V633veX0fv5X0m0fPrPV+/z/s8h1BEhAgx6Mu5XG4MXWMYBqhDQnV938LMmx8OvyF/UCqV4DIpDPpLYPULDtEgmujP8l+vx7YYbfS90LZamPSjFgMgHtJzLfP1QZZZTrqfsUyzsOiD45nUDs913TKmUGkwGeNFdX0qg5wEtc8Prfo29bpbJ+2547sH2QlVUZ/qDLq6viQW2D7bZ55gLPy1Ppigl27H2qRLO7tIW1/B1tbsx7jbzDqL7ASpqA8mqLRXRquDDvHmZWC2FskcGYjogwY5HOllGfdKRFV98FlstiIti39u5W0x7/aton7cb7p8Jtesj1PpjH3ZPfZyszDDICnhMc2h1edBlj7RIBw3aBsNXwfTEZ/OoFt9YmK1dcJTxxw4/VH/gXsAeOHRZzIIh+iiSIO3FVk2dhr89IUNCpp4Nu/+hJPWQqUxlmUSpE89xXB0WzVwjxLBbK8godHnTlDn1Pxn82OzxYLA1rda2KFQmRgmIz20+swGTSdaMOD0ZRjiwKoPGrQV7yH01vvlxnHVeSsh5JTq+qBBT6MN/9S8i50TqusLHdKLgG+CHi+my19RO3D9uGvW3NdFjT9BYdBnSpDMwxKHivpMD6tOAbI2W5KOSvpMCYqIiGDlBygDd7EqCa9uAAAAAElFTkSuQmCC", "pz_ash_d": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAAAgCAYAAACxSj5wAAACT0lEQVR4Xu2ZP0gCURjAnylRIEIFDVEURBAatKQNCUGrq22CS4PQbNAUrTlGERGB4GarU2tLf5agm5qiaAtDiJbC+LSXz/O9e993XnUH7weCnOfv7n3ve9/7ThkzGAwGg28JYe4skUg0VedZloVyOOFnv3ZwcPMHMfXwNhusryD53R/BzGx6f6TrtOedGJvYbbSP5euYJJTCM8fPfmUG6WaW4zaDguJ3zCA7qdOj3kzIFlxnUBD8A25Hl5QE5nUv3oTXx01aWdSxyPxegvW7DhDn+uyotVwgMHAsujbKIksX2uKPhfux51PR+UlLTATEIivldkysLW+CY/d7DdaPCpC09nzDU5VfMJktNKm9kc5P9aFqm3D/Tv6+lxhQqxS9nmDfIK0VvD+xN4iwpdvhwcnkSu0lhuisKX6Mz46X/p4Aif3JzGGRTX6eKGfzKbzR+gyCgx0IxQ8s5utoN+C1H1WDRHhQAAgedQA67H4+aPF72MmQIfM7oQ0QCKfnUh3H/dXP+/D8MWNs3fECOnT+WqVzvfGh2ZaOshFg/JlcSbmxeFKkgw7UUViasl8VlBm0el5lD0K2qLi7rLJQNE6OEdYP2buw3J2lmCVG8cM4VW2KdompgHR/f3xhg2/brehjbpqC6Ad+05/J15WNIzlAvB5BcAAv6pDIf/l5w2ufCHKAOMNTY5SEIPPXflWGmiKtwQRIg7SThp2JCuw0qjQVgYIeJL/JILPE+sPxaf623Pk3A565ANkxap/CO9Yg+B1/GhVbb15fZMfcEnS/gTH2BfKFdegLUwD8AAAAAElFTkSuQmCC", "pz_volt_d": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAAAgCAYAAACxSj5wAAACB0lEQVR4Xu2ZP0vDQBjGX7Xg1MF+AAsODmYo0iAUFPQruDkVqrNObn6DTLor1EEHP4SCgiDtULAOjk5O7VAQBEvlPbiQprn/l+ZS8oPSNAlP75578t5dC1BQMDc8z5uk+WW51ceG4+uvs0veaUdsdchl/WVRIrDxvfba1G34mZ43Ncl1faFBIqhZovt0yVpf2iCaovi7LVzVL8l08Phqndy2eXQJn/dnM8cAQxkZJi7rSycIoebEj23hor5Ugq5Pv4gHP+OTGS8arQD6/f6SiUku6yslKAoakyau6GsbRHm9OTee6nlkra9tEDY8TVzRl6pBSbWHYqMGuayvnSBKfJVtm6z1ubOPaBsRbXzJf1GeyfKgz+wUNn40+iWBKJdXmcHw6zXodHtT12WmfRN9HJiV+jOMu3vMgVHRb9/eMX2QqkFRoqmpNYfw+PQWXn5/uCDHjVYwkTEpCRn9WjOAXpttDo+4PhJPcrTtygYtGqIBNjboYH8nfMTo4k43PUmw9Es+AP4+pVP7VDA2CLFpSBIsfRvmiAZY26CNw2+VgVBmnvq8AVY2CAtzmrimr2wQhTf128AVfeOVNG8NYYOs9Y0NWnS4j1i1uh32fzD4IMUMF1WVylZ43vNAe1GYB/0iQQK4e7H4TprOMEnnVddCSf+HuahfJEg3QbxNHG9zpwJLJy/6BQDwDw/pk2/d20RYAAAAAElFTkSuQmCC", "pz_kage_d": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAAAgCAYAAACxSj5wAAACLklEQVR4Xu2Zv0sDMRTHc1IRlTq0k85uh7jo4CRY8D8Qiqv+A3Zy0KnOuoiTXaXgfyAoODnoItKtc53aRUTEQuSl5kivSd4ll5Oc3geO437wbfK99969XAkpKCgoKCjIKwE28DAMKXZPp9NBdVT4rq+dGAy+UlnG/CGDQdfKpDzoT2Gz7/df2ZYVvuuXTCZ+fbTJbt86aJMgeCe3p3vsuNbomsgo8VEfjSAZd2d11BBKKVq7VCTRT4OJvpVBAI8eGS/PDzQIAuvCjem7QDd+EaMU2zm5R99G7atLsrK6YWWOTt8FNvpGBumI6tHuvou5eENkUJJ+REWSViCNfhKy0mcGgfjNwpxiHD+1dtiTXq+Xltj5WqPF9rKm0YW+jiz1U6UYN8e2UUxCltoAph+A+8dfH2NjbU7PsmNK59m+Wl2MrotNI5zHfsCFfhwxSl3o65ZKJbjYjK234JyrnE6rL9Y33kjWGi3KJ+VCPwxJpBeHpZjOQRf4rg8PAUySeWHdKHKg78mSi/NDlsawwYsANpeGgz4AbQps8cyxLtJQf9rDHtnOqO8R9V0awpkc/2idKU0xE8SCPXqLuVmoigPn/JY+PACoa7IUQyNofU3/PWgwMLF3El/0VVGKGvT41B2LGtf4rp+6SP910AgCoDmED2ScJGsvE3zWN4qgLN4mIj7qK7/bQD/w9vY5NoFyeYYdy86bTi4v+kYR9B9B//aRpUC82zSNHo5KJy/6BYSQb/MCc68Pxo/FAAAAAElFTkSuQmCC"};
@@ -7058,7 +7063,7 @@ function arSetZoom(z) { if (AR.zoomNow === z) return; if (!AR.baseSw) AR.baseSw 
 { const p0 = push; push = function (e) { if (e && e.phantom) return; return p0.apply(this, arguments); }; }
 // stances switch on the moment you have stood still 1s (not on your next click), and stay on while you walk until they are used:
 // Mirror's clone stance (with its 240 ring), Brine's Anchor Stance, Vitra's Kiln Heart
-for (const id of ['mirror', 'brine', 'vitra']) { const K = KIT[id], tk = K.tick; K.tick = function (m, dt, on, rat) { if (tk) tk.call(this, m, dt, on, rat); if (!AR.on || !on || rat || AR.deadT > 0) return; const s = m.s;
+for (const id of ['mirror', 'brine', 'vitra']) { const K = KIT[id], tk = K.tick; K.tick = function (m, dt, on, rat) { if (tk) tk.call(this, m, dt, on, rat); if (!AR.on || !on || (rat && id !== 'mirror') || AR.deadT > 0) return; const s = m.s;
     if (G.stillT >= 1) { if (id === 'vitra' && !s.kiln) { s.kiln = true; sfx('pick'); } else if (id !== 'vitra' && !s.stance) { s.stance = true; if (id === 'brine') word('ANCHOR STANCE', G.x, G.y - 28, '#85B7EB'); else word('MIRROR STANCE', G.x, G.y - 28, '#CECBF6'); } } }; }
 // ANU: hold the attack button and he keeps firing golden homing missiles, even while walking. Keep aiming for 0.7s and the
 // missiles turn into a continuous Sun Laser that drains the energy bar under his health bar (it refills when he is not lasering).
@@ -7084,6 +7089,7 @@ for (const id of ['mirror', 'brine', 'vitra']) { const K = KIT[id], tk = K.tick;
     const dmg = (rat ? 22 : 18);
     shot({a: a2, spd: 230, dmg, home: 14, target: tg, life: 1.6, col: '#FCCC3C', sz: 2, ghost: true,
       draw: b => { const x = Math.round(b.x), y = Math.round(b.y); ctx.fillStyle = 'rgba(255,230,120,0.35)'; ctx.fillRect(x - 3, y - 3, 7, 7); ctx.fillStyle = '#2B2B2B'; ctx.fillRect(x - 2, y - 2, 5, 5); ctx.fillStyle = '#FCCC3C'; ctx.fillRect(x - 1, y - 1, 3, 3); ctx.fillStyle = '#FFF1B8'; ctx.fillRect(x, y - 1, 1, 1); },
+      onHit: e => { AR.anuEn = Math.min(100, (AR.anuEn || 0) + 5); },
       tick: b => { if (b.target && !foe(b.target)) b.target = null; if (Math.random() < 0.8) fx({k: 'p', x: b.x - Math.cos(b.a) * 3, y: b.y - Math.sin(b.a) * 3, vx: 0, vy: 0, t: 0.2, c: Math.random() < 0.5 ? '#FFF1B8' : '#E8A33C'}); }});
     fx({k: 'p', x: G.x + Math.cos(a2) * 9, y: G.y - 3 + Math.sin(a2) * 7, vx: 0, vy: 0, t: 0.08, c: '#FFFFFF'}); sfx('shoot'); };
   K.atk.__gated = true; }
@@ -7102,7 +7108,7 @@ for (const id of ['mirror', 'brine', 'vitra']) { const K = KIT[id], tk = K.tick;
     sfx('shoot'); return b; };
   K.atk.__gated = false; arClickGate(K); }
 arOver(KIT.wren, {basic: 'Paper Plane: a folded paper plane glides where you aim, through everything in a line, slowing enemies and healing every teammate it passes'});
-arOver(KIT.anu, {basic: 'Pharaoh Missile: hold the attack button to keep firing golden homing missiles, even while walking. Keep aiming for 0.7s and they become the Sun Laser, a continuous beam that pierces (+30% to hunters, slows them). It runs on the energy bar under his health bar and refills when you stop (faster on his Healing Earth)'});
+arOver(KIT.anu, {basic: 'Pharaoh Missile: hold the attack button to keep firing golden homing missiles, even while walking. Keep aiming for 0.7s and they become the Sun Laser, a continuous beam that pierces (+30% to hunters, slows them). It runs on the energy bar under his health bar and slowly refills on its own (1 a second, faster on his Healing Earth) and every homing missile that hits gives back 5'});
 // Bulwark's three stomp charges always sit under his feet, on phones and computers, attacking or not
 { const zd = ZONE.arworld.draw; ZONE.arworld.draw = function (z) { zd.call(this, z); if (!AR.on || !G || AR.deadT > 0 || G.dead) return; const m = M(); if (!m || m.h.id !== 'bulwark') return; /* pips now sit under the health bar */ }; }
 // inside Vitra's bubble the hunter stays steady instead of blinking
@@ -7172,18 +7178,18 @@ function arAimShape(id, rat, hold) {
   const R = arHeroRange(id, rat), m = M(), s = (m && m.s) || {};
   const S = {t: 'line', len: R, w: 6, half: 0.3, r: 20, prog: null, charged: false, R};
   const set = o => Object.assign(S, o);
+  if (id === 'mirror' && s.stance) return set({t: 'arc', R: MIRROR_R, r: 14});
   if (arRangeCentred(id, rat)) return set({t: 'ring'});
   const melee = () => set({t: 'cone', len: R, half: R <= 70 ? 1.15 : 0.5});
-  if (id === 'regina') { if (rat) return set({t: 'ring', R: 150}); S.prog = Math.min(1, hold / AR_HOLD);
+  if (id === 'regina') { if (rat) return set({t: 'cone', len: 150, half: 0.55}); S.prog = Math.min(1, hold / AR_HOLD);
     return hold >= AR_HOLD ? set({t: 'line', len: 180, w: 12, charged: true}) : set({t: 'cone', len: 180, half: 0.3}); }
   if (id === 'shade') { if (rat) return melee(); if (G.inBush) return set({t: 'line', len: 330, w: 4}); S.prog = Math.min(1, hold / AR_HOLD);
     const ok = hold >= AR_HOLD && (AR.shEn === undefined || AR.shEn >= 35);
     return ok ? set({t: 'line', len: 240, w: 16, charged: true}) : set({t: 'line', len: 220, w: 5}); }
   if (id === 'sable') { S.prog = Math.min(1, hold / AR_HOLD); const ok = hold >= AR_HOLD && s.shots > 0;
     return ok ? set({t: 'line', len: 280, w: 18, charged: true}) : set({t: 'line', len: 260, w: 8}); }
-  if (id === 'anu') { const ok = hold >= 0.7 && (AR.anuEn === undefined || AR.anuEn > 0 || AR.anuLz);
-    return ok ? set({t: 'line', len: 200, w: 12, charged: true}) : set({t: 'none'}); }   // the homing missile needs no aim
-  if (id === 'ash') { const lo = 1 - m.hp / m.max, cnt = lo > 0.66 ? 7 : lo > 0.33 ? 5 : 3; return set({t: 'cone', len: R, half: 0.12 * (cnt - 1) / 2 + 0.08}); }
+  if (id === 'anu') return set({t: 'none', prog: Math.min(1, hold / 0.7), charged: !!AR.anuLz});
+  if (id === 'ash') { const lo = 1 - m.hp / m.max, cnt = lo > 0.66 ? 7 : lo > 0.33 ? 5 : 3; return set({t: 'cone', len: R, half: 0.44}); }
   if (id === 'vitra') return set({t: 'cone', len: R, half: 0.3});
   if (id === 'celeste') return set({t: 'arc', r: 26 + 10 * Math.max(0, Math.min(4, Math.floor(hold / 0.4)))});
   if (id === 'volt') return set({t: 'arc', r: typeof VOLT_R === 'function' ? VOLT_R() : 30});
@@ -7219,7 +7225,7 @@ function arDrawAim() {
   } else if (S.t === 'arc') {
     const ai = aimInfo(S.R, 0), d = Math.max(8, Math.min(S.R * ik, ai.d)), px = G.x + Math.cos(a) * d, py = G.y + Math.sin(a) * d;
     oval(G.x, G.y + 13, S.R, 'rgba(255,255,255,0.22)', null);                                                          // how far it can reach
-    oval(px, py + ((id === 'volt' || id === 'luna') ? 0 : 13), S.r, edge, fill, 1.5);                                                                           // where it lands
+    oval(px, py + ((id === 'volt' || id === 'luna' || id === 'mirror') ? 0 : 13), S.r, edge, fill, 1.5);                                                                           // where it lands
     ctx.fillStyle = 'rgba(255,255,255,0.85)'; for (let i = 1; i < 10; i++) { const t = i / 10; ctx.fillRect(Math.round(G.x + (px - G.x) * t), Math.round(G.y + (py - G.y) * t - Math.sin(t * Math.PI) * 28), 2, 2); }   // the curve of the throw
   }
   ctx.restore();
@@ -7230,7 +7236,7 @@ function arDrawGuide() { return arDrawAim(); }
 /* (Shade's and Sable's thresholds are edited in their own code above; Regina is rewritten here) */
 { const K = KIT.regina, a1 = K.atk;
   K.atk = function (m, dt, rat) {
-    if (!AR.on || rat) return a1.call(this, m, dt, rat);
+    if (!AR.on) return a1.call(this, m, dt, rat);
     const s = m.s; if (s && s.line > 0) return a1.call(this, m, dt, rat);   // a line already flying keeps going
     if (atkHeld) return;                                                    // holding: only aim, nothing fires yet
     if (!G.atkRel) return a1.call(this, m, dt, rat);
@@ -7238,7 +7244,8 @@ function arDrawGuide() { return arDrawAim(); }
     if (m.fireT > 0) { AR.atkQ = G.t; return; }
     const held = G.atkDur || 0, p_ = arAimPt(), a = G.relAim && G.relAim.manual ? G.relAim.a : Math.atan2(p_.y - G.y, p_.x - G.x);
     faceTo(a); AR.rgV = {t: G.t, hits: new Map()}; AR.lastFireT = G.t; sfx('shoot');
-    if (held >= AR_HOLD) { s.line = 5; s.lt = 0; s.la = a; m.fireT = 1.1; }                                   // second form: a line of arrows
+    if (!rat && held >= AR_HOLD) { s.line = 5; s.lt = 0; s.la = a; m.fireT = 1.1; }                                   // second form: a line of arrows
+    else if (rat) { m.fireT = 0.7; for (let i = 0; i < 8; i++) arrowShot(a + (i - 3.5) * 0.14, {life: 0.7}); }                 // night: an aimed fan of 8, no more all-round ring
     else { m.fireT = 0.55; for (let i = -2; i <= 2; i++) arrowShot(a + i * 0.13, {}); } };                    // base form: a wide fan
 }
 
@@ -7258,7 +7265,7 @@ const arChOn = (id, rat) => !!AR_RNG[id] && !AR_CH_SKIP.has(id) && !arRangeCentr
 /* charges per hero: [how many it holds, seconds to win ONE charge back]. Heavy hitters hold 2 and refill slowly,
    light fast hitters hold 3 and refill quickly. Edit freely: the bar under the health bar redraws itself to the count. */
 // close-range fighters win a charge back fast, long-range heavy hitters slowly
-const AR_CHG = {pearl: [3, 0.55], samunai: [3, 0.6], sinag: [3, 0.75], gabriela: [3, 0.8], kage: [3, 0.8], kampana: [3, 0.95], ash: [3, 1.0], rosalind: [3, 1.3], wren: [3, 1.1], vitra: [3, 1.3], luna: [3, 1.2], regina: [3, 1.35], brine: [3, 1.6], moss: [2, 2.2], frost: [2, 2.3], volt: [2, 2.4]};
+const AR_CHG = {pearl: [3, 0.55], samunai: [3, 0.6], sinag: [3, 0.75], gabriela: [3, 1.6], kage: [3, 0.8], kampana: [3, 0.95], ash: [3, 1.0], rosalind: [3, 1.3], wren: [3, 1.1], vitra: [3, 1.3], luna: [3, 1.2], regina: [3, 1.35], brine: [3, 1.6], moss: [2, 2.2], frost: [2, 2.3], volt: [2, 2.4]};
 for (const id in AR_TUNE.chg) AR_CHG[id] = AR_TUNE.chg[id];
 const arChMax = id => (AR_CHG[id] || [AR_CH_MAX])[0];
 const arChReload = id => (AR_CHG[id] || [0, 1.25])[1];
@@ -7287,7 +7294,7 @@ function arSelfBar(m, hop, rat) {
   ctx.fillStyle = '#2B2B2B'; ctx.fillRect(x - bw / 2 - 1, y, bw + 2, 5); ctx.fillStyle = '#F4C7C3'; ctx.fillRect(x - bw / 2, y + 1, Math.round(bw * tk), 3);
   ctx.fillStyle = '#97C459'; ctx.fillRect(x - bw / 2, y + 1, Math.round(bw * k), 3);
   if (m.shield > 0) { ctx.fillStyle = '#BFE6FF'; ctx.fillRect(x - bw / 2, y + 1, Math.round(bw * Math.min(1, m.shield / m.max)), 1); }
-  if (id === 'bulwark') arPips(x, y + 6, arBwCharge(), BW_MAX); else if (id === 'shade' && !rat) arPips(x, y + 6, Math.floor(G.inBush ? (AR.shS === undefined ? 2 : AR.shS) : (AR.shP === undefined ? 3 : AR.shP)), G.inBush ? 2 : 3); else if (id === 'sable') arPips(x, y + 6, Math.min(3, M().s.shots), 3); else if (id === 'anu') arEnSm(x, y + 6, AR.anuEn === undefined ? 100 : AR.anuEn); else if (id === 'supernan' && !rat) arPips(x, y + 6, AR.hnC === undefined ? 3 : AR.hnC, 3); else if (arChOn(id, rat)) arPips(x, y + 6, arCh(id).c, arChMax(id)); else arFireBar(x, y + 6, m);
+  if (id === 'bulwark') arPips(x, y + 6, arBwCharge(), BW_MAX); else if (id === 'shade' && !rat) arPips(x, y + 6, Math.floor(G.inBush ? (AR.shS === undefined ? 2 : AR.shS) : (AR.shP === undefined ? 3 : AR.shP)), G.inBush ? 2 : 3); else if (id === 'sable') arPips(x, y + 6, Math.min(3, M().s.shots), 3); else if (id === 'anu') arEnSm(x, y + 6, AR.anuEn === undefined ? 100 : AR.anuEn); else if (id === 'supernan' && !rat) arPips(x, y + 6, AR.hnC === undefined ? 3 : AR.hnC, 3); else if (arChOn(id, rat)) arPips(x, y + 6, arCh(id).c, arChMax(id)); else if (id !== 'mirror') arFireBar(x, y + 6, m);
   ctx.restore(); }
 // heroes with no charge count (twin slashes, beats, night forms) still show their attack recharge: one bar that fills until the next attack is ready
 function arFireBar(x, y, m) { if (m.fireT > (AR.fbT || 0) + 0.02) AR.fbMax = Math.max(0.2, m.fireT); AR.fbT = m.fireT; arPips(x, y, m.fireT > 0 ? Math.max(0, Math.min(1, 1 - m.fireT / (AR.fbMax || 0.5))) : 1, 1); }
@@ -7300,8 +7307,8 @@ for (const h of HUNTERS) { const d0 = h.draw; h.draw = function (m, rat, hop) { 
 
 arOver(KIT.shade, {basic: 'Pistol / Bazooka: hold to aim, let go to shoot. Keep holding for 1.5s and the pistol becomes a bazooka rocket (35 energy)'});
 arOver(KIT.sable, {basic: 'Longbow: hold to aim, let go to loose an arrow. 3 charges, each back in 1.2s; the last charge is a poison arrow. Keep holding for 1.5s: a big poison arrow that always pierces, whatever the charge'});
-arOver(KIT.regina, {basic: 'Royal Crossbow: hold to aim, let go for a wide fan of 5 arrows. Keep holding for 1.5s: 5 arrows in one straight line'});
-arOver(KIT.anu, {basic: 'Pharaoh Missile: hold the attack button to keep firing golden homing missiles, even while walking. Keep aiming for 0.7s and they become the Sun Laser, a continuous beam that pierces (+30% to hunters, slows them). It runs on the energy bar under his health bar and refills when you stop (faster on his Healing Earth)'});
+arOver(KIT.regina, {basic: 'Royal Crossbow: hold to aim, let go for a wide fan of 5 arrows. Keep holding for 1.5s: 5 arrows in one straight line. At night: an aimed fan of 8 arrows'});
+arOver(KIT.anu, {basic: 'Pharaoh Missile: hold the attack button to keep firing golden homing missiles, even while walking. Keep aiming for 0.7s and they become the Sun Laser, a continuous beam that pierces (+30% to hunters, slows them). It runs on the energy bar under his health bar and slowly refills on its own (1 a second, faster on his Healing Earth) and every homing missile that hits gives back 5'});
 
 
 /* ---------- slow basic attacks hit harder ----------
@@ -7367,12 +7374,12 @@ function arDrawAtkBtn(b, held, h) {
 /* ---------- damage = flat + scaling% x bonus attack/magic power (the Tuning Sheet numbers) ----------
    AR_DMG[hero][d|n][b|1|2|3] = [flat, scaling %, PA|MP]. b = basic attack, 3 = day skill, 1/2 = night skills.
    It applies to hits and shots made while that ability runs. Heroes or abilities not listed keep the old rule (which equals flat + flat/base x bonus). */
-const AR_DMG = {"bulwark":{"d":{"b":[32.0,40.0,"PA"],"3":[80.0,100.0,"PA"]},"n":{"b":[40.0,50.0,"PA"],"1":[5.0,50.0,"PA"]}},"moss":{"d":{"b":[40.0,70.0,"MP"]},"n":{"b":[40.0,75.0,"MP"],"1":[10.0,20.0,"MP"],"2":[50.0,25.0,"MP"]}},"gabriela":{"d":{"b":[30.0,40.0,"PA"],"3":[40.0,60.0,"PA"]},"n":{"b":[31.0,45.0,"PA"]}},"kampana":{"d":{"3":[35.0,70.0,"PA"]}},"brine":{"d":{"b":[28.0,50.0,"PA"],"3":[100.0,50.0,"PA"]},"n":{"b":[60.0,30.0,"PA"]}},"ash":{"d":{"b":[15.0,50.0,"MP"],"3":[10.0,20.0,"MP"]}},"sinag":{"d":{"b":[28.0,35.0,"PA"]},"n":{"b":[36.0,40.0,"PA"]}},"kage":{"n":{"b":[60.0,50.0,"PA"]},"d":{"b":[45.0,30.0,"PA"]}},"mirror":{"d":{"b":[30.0,40.0,"PA"]},"n":{"b":[30.0,45.0,"PA"]}},"samunai":{"d":{"b":[38.0,20.0,"PA"],"p":[21.0,60.0,"PA"],"3":[90.0,95.0,"PA"]},"n":{"b":[42.0,30.0,"PA"]}},"frost":{"d":{"b":[70.0,100.0,"MP"]},"n":{"b":[90.0,100.0,"MP"],"a":[30.0,30.0,"MP"]}},"luna":{"d":{"3":[60.0,150.0,"MP"],"b":[43.0,80.0,"MP"]},"n":{"1":[20.0,60.0,"MP"],"2":[80.0,15.0,"MP"]}},"volt":{"n":{"1":[100.0,150.0,"MP"]}}};
+const AR_DMG = {"bulwark":{"d":{"b":[32.0,40.0,"PA"],"3":[80.0,100.0,"PA"]},"n":{"b":[40.0,50.0,"PA"],"1":[5.0,50.0,"PA"]}},"moss":{"d":{"b":[40.0,70.0,"MP"]},"n":{"b":[40.0,75.0,"MP"],"1":[10.0,20.0,"MP"],"2":[50.0,25.0,"MP"]}},"gabriela":{"d":{"b":[30.0,40.0,"PA"],"3":[40.0,60.0,"PA"]},"n":{"b":[31.0,45.0,"PA"]}},"kampana":{"d":{"3":[35.0,70.0,"PA"]}},"brine":{"d":{"b":[28.0,50.0,"PA"],"3":[100.0,50.0,"PA"]},"n":{"b":[95.0,30.0,"PA"]}},"ash":{"d":{"b":[15.0,50.0,"MP"],"3":[10.0,20.0,"MP"]}},"sinag":{"d":{"b":[28.0,35.0,"PA"]},"n":{"b":[36.0,40.0,"PA"]}},"kage":{"n":{"b":[60.0,50.0,"PA"]},"d":{"b":[45.0,30.0,"PA"]}},"mirror":{"d":{"b":[30.0,40.0,"PA"]},"n":{"b":[30.0,45.0,"PA"]}},"samunai":{"d":{"b":[38.0,20.0,"PA"],"p":[21.0,60.0,"PA"],"3":[90.0,95.0,"PA"]},"n":{"b":[42.0,30.0,"PA"]}},"frost":{"d":{"b":[70.0,100.0,"MP"]},"n":{"b":[90.0,100.0,"MP"],"a":[30.0,30.0,"MP"]}},"luna":{"d":{"3":[60.0,150.0,"MP"],"b":[43.0,80.0,"MP"]},"n":{"1":[20.0,60.0,"MP"],"2":[80.0,15.0,"MP"]}},"volt":{"n":{"1":[100.0,150.0,"MP"]}}};
 function arScD(id, slot) { if (id === 'brine' && !isRat()) { if (slot === 'b' && AR.bH) slot = 'h'; else if (AR.bK) slot = 'k'; } const e = AR_DMG[id] && AR_DMG[id][isRat() ? 'n' : 'd'] && AR_DMG[id][isRat() ? 'n' : 'd'][slot]; if (!e) return null;
   const S = AR.inv ? arStats() : {pa: 0, mp: 0}, st = AR_ST[id] || {pa: 56, mp: 30, dmg: 'P'}, bon = e[2] === 'MP' ? S.mp || 0 : S.pa || 0, own = st.dmg === 'M' ? (S.mp || 0) / (st.mp || 30) : (S.pa || 0) / (st.pa || 56);
   return (e[0] + e[1] / 100 * bon) / (1 + own); }
 // flat basic-hit numbers for hunters whose basic comes straight from the base game: { hunter: { d: {old hit: new hit}, n: {...} } }
-const AR_BHIT = {vitra: {d: {9: 11}, n: {9: 11}}, wren: {d: {15: 25}, n: {15: 25}}, anu: {d: {18: 30}, n: {22: 26}}, pearl: {d: {15: 23}, n: {15: 23}}, kampana: {d: {17: 27}, n: {12: 27}}, rosalind: {d: {14: 27}, n: {12: 27}}, ash: {n: {7: 14}}, luna: {n: {20: 34}}, regina: {n: {10: 15}}};
+const AR_BHIT = {vitra: {d: {9: 11}, n: {9: 11}}, wren: {d: {15: 25}, n: {15: 25}}, anu: {d: {18: 30}, n: {22: 26}}, pearl: {d: {15: 23}, n: {15: 23}}, kampana: {d: {17: 42}, n: {12: 42}}, rosalind: {d: {14: 27}, n: {12: 27}}, ash: {n: {7: 14}}, luna: {n: {20: 34}}, regina: {n: {10: 15}}};
 function arBhit(d) { if (AR.dctx !== 'b' || !G) return d; const t = AR_BHIT[M().h.id], f = t && t[isRat() ? 'n' : 'd']; if (!f) return d; for (const k in f) if (Math.abs(d - +k) < 0.6) return f[k]; return d; }
 { const hq = hurt; hurt = function (e, d, o) { if (AR.on && AR.dctx && d > 0 && G) { const v = arScD(M().h.id, AR.dctx); if (v !== null) d = v * (AR.dmul || 1); else d = arBhit(d); } return hq(e, d, o); }; }
 { const sq = shot; shot = function (o) { if (AR.on && AR.dctx && o && o.dmg > 0 && G) { const v = arScD(M().h.id, AR.dctx); if (v !== null) o = Object.assign({}, o, {dmg: v}); else { const w = arBhit(o.dmg); if (w !== o.dmg) o = Object.assign({}, o, {dmg: w}); } } return sq(o); }; }
@@ -7389,8 +7396,8 @@ KIT.moss.r1 = 160; KIT.kage.r1 = 80; KIT.kage.ind1 = ['lane', 80, 14]; KIT.bulwa
 // Mirror: clones hit with her basic attack numbers at 50%; Mirror Image brings 5 clones
 { const mt = ALLY.mclone.tick; ALLY.mclone.tick = function (a, dt) { if (!AR.on) return mt.call(this, a, dt); const d0 = AR.dctx, m0 = AR.dmul; AR.dctx = 'b'; AR.dmul = 0.5; try { return mt.call(this, a, dt); } finally { AR.dctx = d0; AR.dmul = m0; } }; }
 { const K = KIT.mirror, s1b = K.s1; K.s1 = function (m, ai) { const r = s1b.call(this, m, ai); if (AR.on && r !== false) { G.allies.push({kind: 'mclone', mode: 'free', x: G.x, y: G.y - 50, ox: 0, oy: -50, life: 20, hp: 30, decoy: true, ft: 0.2, face: G.face}); sparks(G.x, G.y - 50, 6, '#CECBF6'); } return r; }; arOver(K, {ab1: 'Mirror Image (6s): five clones appear around her and hunt. Up to 6 clones, 20s each'}); }
-// Ash: Take Flight lasts 6s and she moves 40% faster while she flies
-{ const K = KIT.ash, s2 = K.s2, sp0 = K.spd; K.s2 = function (m, ai) { const r = s2.call(this, m, ai); if (AR.on && r !== false && m.s.fly > 0) m.s.fly = 6; return r; }; K.spd = function (m) { const v = typeof sp0 === 'function' ? sp0.call(this, m) : 1; return AR.on && m.s.fly > 0 ? v * 1.4 : v; }; }
+// Ash: Take Flight lasts 10s and she moves 40% faster while she flies
+{ const K = KIT.ash, s2 = K.s2, sp0 = K.spd; K.s2 = function (m, ai) { const r = s2.call(this, m, ai); if (AR.on && r !== false && m.s.fly > 0) m.s.fly = 10; return r; }; K.spd = function (m) { const v = typeof sp0 === 'function' ? sp0.call(this, m) : 1; return AR.on && m.s.fly > 0 ? v * 1.4 : v; }; }
 // Gabriela: at night her banner is really there - a flag on her back, and a faint ring for the 110 reach of Banner of the Revolt
 { const K = KIT.gabriela, dr = K.draw; K.draw = function (m, rat, hop) { if (dr) dr.call(this, m, rat, hop); if (!AR.on || !G.night) return; const f = G.face || 1, px = Math.round(G.x - 6 * f), py = Math.round(G.y - 4);
     ctx.save(); ctx.strokeStyle = 'rgba(240,160,90,0.35)'; ctx.lineWidth = 1; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.ellipse(Math.round(G.x), Math.round(G.y + 13), 110, 77, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
@@ -7404,18 +7411,18 @@ KIT.moss.r1 = 160; KIT.kage.r1 = 80; KIT.kage.ind1 = ['lane', 80, 14]; KIT.bulwa
   K.tick = function (m, dt, on, rat) { if (tk) tk.call(this, m, dt, on, rat); if (!AR.on) return; if (AR.bwB === undefined) AR.bwB = 3; if (AR.bwB < 3) AR.bwB = Math.min(3, AR.bwB + dt * (G.rate || 1) / 5); }; }
 // Supernan: 3 ammo, each ammo is 6 shots and the last shot of each is a double-damage crit; a spent ammo is back in 1.1s
 { const K = KIT.supernan, a = K.atk, tk = K.tick;
-  // one click = all six shots at once, side by side in one straight line; the sixth (front) one is the big golden crit. 3 volleys held, each back in ~1.1s
+  // one click = all six shots at once, side by side in one straight line; the sixth, at the back end of the line, is the big golden crit. 3 volleys held, each back in ~1.1s
   K.atk = function (m, dt, rat) { if (!AR.on || rat) return a.call(this, m, dt, rat); if (AR.hnC === undefined) AR.hnC = 3;
     if (!(G.atkTap || G.atkRel) && !(AR.atkQ > G.t - 0.5)) return a.call(this, m, dt, rat);
     if (m.fireT > 0) return a.call(this, m, dt, rat);
     if (AR.hnC < 1) { if (G.atkTap && !(AR.hnW > G.t)) { AR.hnW = G.t + 0.8; arWord('RELOADING', G.x, G.y - 30, '#F08A2A'); } return; }
     const s0 = shot; let i = 0, fired = 0;
-    shot = function (o) { if (o && o.spr === 'bullet') { const k = i * 8; o = Object.assign({}, o, {x: (o.x === undefined ? G.x : o.x) + Math.cos(o.a) * k, y: (o.y === undefined ? G.y - 2 : o.y) + Math.sin(o.a) * k * 0.8}); fired++; } return s0.call(this, o); };
+    shot = function (o) { if (o && o.spr === 'bullet') { const k = (5 - i) * 18; o = Object.assign({}, o, {x: (o.x === undefined ? G.x : o.x) + Math.cos(o.a) * k, y: (o.y === undefined ? G.y - 2 : o.y) + Math.sin(o.a) * k * 0.8}); fired++; } return s0.call(this, o); };
     try { for (i = 0; i < 6; i++) { m.fireT = 0; m.s.ammo = 6 - i; a.call(this, m, dt, rat); if (!fired) break; } } finally { shot = s0; }
     m.s.ammo = 6; if (fired) { AR.hnC = Math.max(0, AR.hnC - 1); m.fireT = AR.hnC >= 1 ? 0.3 : 0.2; AR.lastFireT = G.t; } else m.fireT = 0;
     return; };
   K.tick = function (m, dt, on, rat) { if (tk) tk.call(this, m, dt, on, rat); if (!AR.on) return; if (AR.hnC === undefined) AR.hnC = 3; if (AR.hnC < 3 && m.s.ammo >= 6) AR.hnC = Math.min(3, AR.hnC + dt * (G.rate || 1) / 1.1); }; }
-arOver(KIT.supernan, {basic: 'Six-Shooter: one click fires all 6 shots at once in a straight line; the last shot, out in front, is a golden x5 crit. He holds 3 volleys and each one is back in about 1.1s'});
+arOver(KIT.supernan, {basic: 'Six-Shooter: one click fires all 6 shots at once in a straight line; the last shot, at the back end of the line, is a golden x5 crit. He holds 3 volleys and each one is back in about 1.1s'});
 // Shade at night: his physical attack turns into speed
 { const K = KIT.shade, sp0 = K.spd; K.spd = function (m) { const v = typeof sp0 === 'function' ? sp0.call(this, m) : 1; return AR.on && isRat() ? v * (1 + (AR_ST.shade.pa || 0) / 400) : v; }; }
 /* ---------- SQUEAK: a real beat pattern. bm tss bm tss tss bm bm tss bm tss, then it loops. Dash on a tss and that note is cleared;
@@ -7580,6 +7587,24 @@ function arNearFoe(R) { let b = null, bd = 1e9; for (const e of G.en) { if (e.de
     hurt = function (e, d, o) { if (hit || !e || e.dead) return h0.apply(this, arguments); hit = true; zc++; each(p.x, p.y, 22, q2 => { if (q2.dead || q2.static || (q2.lane && q2.team === AR.team) || q2.k === 'rbase') return; h0(q2, d, o); if (zc % 10 === 0) status(q2, {stun: 0.5}); else q2.stun = Math.max(q2.stun || 0, 0.2); }); };
     fx = function (o) { if (o && o.k === 'zap' && !o.__r) o = Object.assign({}, o, {x2: p.x, y2: p.y, __r: 1}); return f0.call(this, o); };
     try { const r = a.call(this, m, dt, rat); if (hit) { m.s.zc = zc; ring(p.x, p.y + 6, 22, '155,143,224', 0.25); } return r; } finally { hurt = h0; fx = f0; } }; }
+
+// ---------- round 5 (video notes) ----------
+// Hank's Moon Leap is aimed now: drag/aim where to land (a circle shows it); a plain tap leaps a short way in the direction he runs
+{ const K = KIT.supernan, s1 = K.s1; K.r1 = 130; K.ind1 = ['zone', 130, 60];
+  K.s1 = function (m, ai) { if (!AR.on || !ai) return s1.call(this, m, ai); const r = s1.call(this, m, ai); const a = ai.manual ? ai.a : moveDir(ai), d = Math.max(24, ai.manual ? ai.d : 80);
+    faceTo(a); G.air = G.airMax = 0.9; G.dash = {a, left: d, sp: d / 0.85, hit: new Set(), x0: G.x, y0: G.y, r: 8, noGhost: true}; return r; };
+  arOver(K, {ab1: 'Moon Leap (3s): aim where to land (a circle shows it) and he jumps there, stunning and knocking back everyone around the landing'}); }
+// Agent Shade moves much faster while he is a ghost
+{ const K = KIT.shade, sp = K.spd; K.spd = function (m) { return AR.on && m.s.ghost > 0 ? 1.4 : (sp ? sp.call(this, m) : 1); }; }
+// Frost's rink: bullets cannot cross the ice (the shooter's own screen stops them), and the ice is no longer painted over castle walls
+ZONE.rinkb = {tick(z, dt) { z.r = Math.min(z.rmax || z.r, z.r + 60 * (dt || 0.016)); if (!AR.on || !G || z.team === AR.team) return; const R = z.r * 0.85;
+    for (const sh of G.shots) { if (!(sh.life > 0)) continue; const inn = arIsoD(sh.x - z.x, sh.y - z.y) < R; if (sh._rbz !== z) { sh._rbz = z; sh._rbin = inn; } else if (!sh._rbin && inn) { sh.life = 0; sparks(sh.x, sh.y, 4, '#E8FFFF', '#BFF4F8', 40); } } }, draw() {}};
+{ const K = KIT.frost, s1 = K.s1; K.s1 = function (m, ai) { const n0 = G.zones.length, r = s1.call(this, m, ai); if (AR.on && r !== false) { const z = G.zones.slice(n0).find(q => q.k === 'rink') || [...G.zones].reverse().find(q => q.k === 'rink'); if (z) arSend({t: 'tz', z: {k: 'rinkb', x: z.x, y: z.y, r: z.r, rmax: z.rmax, life: 25, team: AR.team}}); } return r; }; }
+{ const Z = ZONE.rink, tk = Z.tick, dr = Z.draw;
+  Z.tick = function (z, dt) { const r = tk.call(this, z, dt); if (AR.on && G && G.orbs) { const R = z.r * 0.85; for (const o of G.orbs) if (o.life > 0 && arIsoD(o.x - z.x, o.y - z.y) < R) { o.life = 0; sparks(o.x, o.y, 4, '#E8FFFF', '#BFF4F8', 40); } } return r; };
+  Z.draw = function (z) { if (!AR.on) return dr.call(this, z); const rk = Math.round(z.r / 4);
+    if (!z._cp || z._cpR !== rk) { const cp = new Path2D(), C = 4, R = z.r + 6; for (let y = Math.floor((z.y - R) / C) * C; y < z.y + R; y += C) for (let x = Math.floor((z.x - R) / C) * C; x < z.x + R; x += C) { const tx = Math.floor((x + 2) / TS), ty = Math.floor((y + 2) / TS); if (BLOCKT[tileAt(tx, ty)] || BLOCKT[tileAt(tx, ty + 1)]) continue; cp.rect(x, y, C, C); } z._cp = cp; z._cpR = rk; }
+    ctx.save(); ctx.clip(z._cp); try { dr.call(this, z); } finally { ctx.restore(); } }; }
 
 </script>
 </body></html>
