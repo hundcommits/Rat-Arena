@@ -5337,12 +5337,12 @@ function arReach() { return arHeroRange(M().h.id, isRat()); }
 function arTouchDragA() { if (typeof skAim !== 'undefined' && skAim && skAim.btn === 0 && skAim.c && skAim.o && Math.hypot(skAim.c.x - skAim.o.x, skAim.c.y - skAim.o.y) > 8) { const a = Math.atan2(skAim.c.y - skAim.o.y, skAim.c.x - skAim.o.x); AR.tAim = {a, t: G.t}; return a; } return null; }
 function arAimPt() { if (TOUCH || !mouse || mouse.t < 0) { let an = G.aimF !== undefined ? G.aimF : ((G.face || 1) > 0 ? 0 : Math.PI);
     const da = TOUCH ? arTouchDragA() : null; if (da !== null) an = da; else if (TOUCH && AR.tAim && G.t - AR.tAim.t < 0.4) an = AR.tAim.a;
-    let dist = 60; if (TOUCH && da !== null && G.h && (G.h.id === 'volt' || G.h.id === 'luna' || (G.h.id === 'mirror' && M().s.stance))) { const R = G.h.id === 'mirror' ? MIRROR_R : arReach(), ai = aimInfo(R, 0); dist = Math.max(8, Math.min(R * arIsoK(an), ai.d)); }   // circle hunters: how far you drag is how far it lands, same spot as the guide ring
+    let dist = 60; if (TOUCH && da !== null && !AR.inAP && G.h && (G.h.id === 'volt' || G.h.id === 'luna' || (G.h.id === 'mirror' && M().s.stance))) { AR.inAP = 1; try { const R = G.h.id === 'mirror' ? MIRROR_R : arReach(), ai = aimInfo(R, 0); if (ai && ai.manual) dist = Math.max(8, Math.min(R * arIsoK(an), ai.d)); } catch (e) {} finally { AR.inAP = 0; } }   // circle hunters: how far you drag is how far it lands, same spot as the guide ring
     return {x: G.x + Math.cos(an) * dist, y: G.y + Math.sin(an) * dist}; } return {x: G.x + mouse.x - Ww / 2, y: G.y + mouse.y - Hw / 2}; }
 // a basic attack only goes for an enemy in the direction you aim: ranged hunters need it near the aim line,
 // melee hunters within the front of the swing; attacks centred on the hunter (Bulwark's stomps, Mirror's twin slash) still hit all around
 function arInAim(e, R) { if (arRangeCentred(M().h.id, isRat())) return true; const p = arAimPt(), a = Math.atan2(p.y - G.y, p.x - G.x), dx = e.x - G.x, dy = (e.y - 4) - (G.y - 4), d = Math.hypot(dx, dy), er = e.r || 6;
-  if (d < er + 3) return true; let da = Math.atan2(dy, dx) - a; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU;
+  if (d < er + 3) return true; let da = Math.atan2(dy, dx) - a; da = Math.atan2(Math.sin(da), Math.cos(da));
   if (R <= 70) return Math.abs(da) <= 1.15; return d * Math.cos(da) > 0 && Math.abs(d * Math.sin(da)) <= er + 10; }
 // nobody where you aim: the attack still goes there. Kits that need a target get an empty point on the aim line (your aim distance, up to full range);
 // it cannot be hurt, slowed or killed, so shots just fly there and swings cut the air
@@ -5976,7 +5976,7 @@ Object.assign(AR_ST, {gabriela: {cls: 'TANK', dmg: 'P', hp: 780, arm: .35, mdef:
   rosalind: {cls: 'SUPPORT', dmg: 'M', hp: 450, arm: .10, mdef: .12, spd: 54, aspd: .9, pa: 34, mp: 50}});
 for (const k of ['gabriela', 'kampana', 'sinag', 'pearl', 'rosalind']) AR_CLASS[k] = AR_ST[k].cls;
 // a melee swing in front of the hunter: hits everything in a half circle
-function arArc(r, dmg, fn, wide) { const fa = AR._arcA !== undefined ? AR._arcA : (G.face > 0 ? 0 : Math.PI), w = wide || 1.25; let n = 0; each(G.x, G.y, r, e => { let d = Math.atan2(e.y - G.y, e.x - G.x) - fa; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; if (Math.abs(d) > w) return; n++; hurt(e, dmg); if (fn) fn(e); }); fx({k: 'swipe', x: G.x + 10 * G.face, y: G.y - 2, f: G.face, t: 0.2}); return n; }
+function arArc(r, dmg, fn, wide) { const fa = AR._arcA !== undefined ? AR._arcA : (G.face > 0 ? 0 : Math.PI), w = wide || 1.25; let n = 0; each(G.x, G.y, r, e => { let d = Math.atan2(e.y - G.y, e.x - G.x) - fa; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) > w) return; n++; hurt(e, dmg); if (fn) fn(e); }); fx({k: 'swipe', x: G.x + 10 * G.face, y: G.y - 2, f: G.face, t: 0.2}); return n; }
 function arShieldMates(a, r) { M().shield = (M().shield || 0) + a; for (const q of arMates()) if (Math.hypot(q.x - G.x, q.y - G.y) <= r) arSend({t: 'heal', to: q.id, p: 0, sf: Math.round(a)}); }
 function arMeleeAtk(m, r, cd, dmg, fn) { if (m.fireT > 0) return false; const n = near(r + 6); if (!n) return false; m.fireT = cd; faceTo(dirTo(n)); sfx('swipe'); arArc(r, dmg, fn); return true; }
 
@@ -6011,7 +6011,7 @@ def({id: 'kampana', name: 'KAMPANA', title: 'The Bell Keeper', quote: 'Every bel
     const s = m.s; arMeleeAtk(m, 40, 1, 17, e => { if ((s.sw + 1) % 4 === 0) status(e, {slow: 1}); }) && (s.sw = (s.sw || 0) + 1); },
   hurt: (m, d) => isRat() ? d * 0.85 : d,
   s3(m, ai) { const p = aimXY(ai); arTeamZone({k: 'kbell', x: p.x, y: p.y, r: 45, life: 5.4, d: 0.4}); sfx('ability'); kmToll(m); },
-  s1(m, ai) { const a = aimInfo(140, 0).a; faceTo(a); each(G.x, G.y, 140, e => { let d = Math.atan2(e.y - G.y, e.x - G.x) - a; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; if (Math.abs(d) > 0.55) return; hurt(e, 24); status(e, {slow: 2}); if (Math.hypot(e.x - G.x, e.y - G.y) > 95) push(e, a, 30); });
+  s1(m, ai) { const a = aimInfo(140, 0).a; faceTo(a); each(G.x, G.y, 140, e => { let d = Math.atan2(e.y - G.y, e.x - G.x) - a; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) > 0.55) return; hurt(e, 24); status(e, {slow: 2}); if (Math.hypot(e.x - G.x, e.y - G.y) > 95) push(e, a, 30); });
     for (let i = 0; i < 3; i++) fx({k: 'pulse', x: G.x + Math.cos(a) * (40 + i * 35), y: G.y + Math.sin(a) * (40 + i * 35), r: 14 + i * 8, t: 0.3 + i * 0.08, t0: 0.3 + i * 0.08, col: '224,168,46'}); sfx('boom'); kmToll(m); },
   s2(m) { arShieldMates(100 + M().max * 0.08, 100); zone({k: 'ksanct', x: G.x, y: G.y, r: 100, life: 3, own: 1}); sfx('level'); kmToll(m); }});
 ZONE.kbell = {tick(z, dt) { z.d -= dt; if (z.remote) { if (z.d <= 0 && !z.hit) { z.hit = 1; z.rc = G.t + 0.8; } return; } if (z.d <= 0 && !z.hit) { z.hit = 1; z.rc = G.t + 0.8; shake = 0.2; sfx('boom'); const d0 = AR.dctx; AR.dctx = '3'; try { each(z.x, z.y, z.r, e => { hurt(e, 30); status(e, {stun: 1.5}); }); } finally { AR.dctx = d0; } } },
@@ -6051,7 +6051,7 @@ def({id: 'pearl', name: 'PEARL', title: 'The Pearl Diver', quote: 'Hold your bre
   hurt(m, d) { const s = m.s; if (AR.on && G.t - (AR.lastHitT || -9) < 0.1 && !(s.shT > 0)) { s.nac += d; const L = Math.floor(s.nac / (M().max * 0.16)); if (L >= 4) { s.nac = 0; const a = 160 + M().max * 0.12; M().shield = (M().shield || 0) + a; s.sh = a; s.shT = 3; word('PEARL SHIELD', G.x, G.y - 30, '#F2EAF0'); sfx('level'); } } return d; },
   tick(m, dt) { const s = m.s; if (s.shT > 0) { s.shT -= dt; if (s.shT <= 0) M().shield = Math.max(0, (M().shield || 0) - (s.sh || 0)); } if (isRat() && inWaterAt(G.x, G.y)) AR.pearlT = G.t + 0.2; },
   s3(m, ai) { const a = aimInfo(180, 0).a; faceTo(a); sfx('splash'); let got = false; fx({k: 'beam2', x: G.x, y: G.y - 2, a, len: 180, w: 6, t: 0.3, col: '120,200,240'});
-    each(G.x, G.y, 180, e => { let d = Math.atan2(e.y - G.y, e.x - G.x) - a; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; const dist = Math.hypot(e.x - G.x, e.y - G.y); if (Math.abs(Math.sin(d) * dist) > 12 || Math.cos(d) < 0) return;
+    each(G.x, G.y, 180, e => { let d = Math.atan2(e.y - G.y, e.x - G.x) - a; d = Math.atan2(Math.sin(d), Math.cos(d)); const dist = Math.hypot(e.x - G.x, e.y - G.y); if (Math.abs(Math.sin(d) * dist) > 12 || Math.cos(d) < 0) return;
       if (e.k === 'rplayer' && !got) { got = true; hurt(e, 24); pullTo(e, G.x, G.y, Math.max(0, dist - 16)); word('DRAGGED', e.x, e.y - 24, '#85B7EB'); } else if (e.lane) status(e, {slow: 1.5}); }); },
   s1(m) { const n = arNearAim(70); if (!n || n.k !== 'rplayer') return false; status(n, {stun: 1.2}); m.s.clamp = {e: n, t: 1.2, k: 0}; word('CLAMPED', n.x, n.y - 24, '#F49AB0'); sfx('ability'); },
   s2(m) { zone({k: 'undertow', x: G.x, y: G.y, r: 90, life: 2.5, own: 1}); sfx('splash'); },
@@ -6488,7 +6488,7 @@ function arDrawSwing(f) { const p = 1 - f.t / f.t0, R = f.R, al = Math.min(1, f.
   ctx.restore(); }
 // the melee hit: aim at the enemy picked by the guide, hit everything inside the swing, reach = what the swing shows
 arArc = function (r, dmg, fn, wide) { const fa = AR._swA !== undefined ? AR._swA : (G.face > 0 ? 0 : Math.PI), w = wide || 1.25; AR._swA = undefined; let n = 0;
-  each(G.x, G.y, r, e => { let d = Math.atan2(e.y - G.y, e.x - G.x) - fa; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; if (Math.abs(d) > w && Math.hypot(e.x - G.x, e.y - G.y) > e.r + 4) return; n++; hurt(e, dmg); if (fn) fn(e); });
+  each(G.x, G.y, r, e => { let d = Math.atan2(e.y - G.y, e.x - G.x) - fa; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) > w && Math.hypot(e.x - G.x, e.y - G.y) > e.r + 4) return; n++; hurt(e, dmg); if (fn) fn(e); });
   arSwingFx(fa, r); return n; };
 arMeleeAtk = function (m, r, cd, dmg, fn) { AR._kickNow = M().h.id === 'gabriela' && !isRat() && m.s.res >= 5 && m.s.kick !== false; try { return arMeleeAtk0(m, r, cd, dmg, fn); } finally { AR._kickNow = false; } };
 const arMeleeAtk0 = function (m, r, cd, dmg, fn) { if (m.fireT > 0) return false; const n = near(r); if (!n) return false; AR._swTgt = n; m.fireT = cd; const a = dirTo(n); faceTo(a); AR._swA = a; sfx('swipe'); AR._arcA = a; try { arArc(r, dmg, fn); } finally { AR._arcA = undefined; } return true; };
@@ -7605,6 +7605,9 @@ ZONE.rinkb = {tick(z, dt) { z.r = Math.min(z.rmax || z.r, z.r + 60 * (dt || 0.01
   Z.draw = function (z) { if (!AR.on) return dr.call(this, z); const rk = Math.round(z.r / 4);
     if (!z._cp || z._cpR !== rk) { const cp = new Path2D(), C = 4, R = z.r + 6; for (let y = Math.floor((z.y - R) / C) * C; y < z.y + R; y += C) for (let x = Math.floor((z.x - R) / C) * C; x < z.x + R; x += C) { const tx = Math.floor((x + 2) / TS), ty = Math.floor((y + 2) / TS); if (BLOCKT[tileAt(tx, ty)] || BLOCKT[tileAt(tx, ty + 1)]) continue; cp.rect(x, y, C, C); } z._cp = cp; z._cpR = rk; }
     ctx.save(); ctx.clip(z._cp); try { dr.call(this, z); } finally { ctx.restore(); } }; }
+// safety net: an error inside Volt's or Luna's kit can never freeze the game (it is logged and skipped instead)
+for (const id of ['volt', 'luna']) { const K = KIT[id]; for (const f of ['atk', 'tick', 'draw', 's1', 's2', 's3', 's1up', 's2up', 'hud']) { const g = K[f]; if (typeof g !== 'function') continue;
+  K[f] = function () { try { return g.apply(this, arguments); } catch (e) { AR.kitErr = id + '.' + f + ': ' + (e && e.message); if (!AR.kitErrN) { AR.kitErrN = 0; } if (AR.kitErrN++ < 5) console.error('kit error', AR.kitErr, e && e.stack); } }; } }
 
 </script>
 </body></html>
