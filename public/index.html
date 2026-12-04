@@ -4390,8 +4390,8 @@ const MINION = {snake: {hp: 130, dmg: 8, sp: 36, rng: 0, cd: 1.0}, archer: {hp: 
   sbig: {hp: 500, dmg: 18, sp: 34, rng: 0, cd: 1.2, siege: 1}, warden: {hp: 4500, dmg: 40, sp: 30, rng: 0, cd: 1.4, siege: 1, lord: 1}};
 const LINE = ['snake', 'snake', 'archer', 'smage', 'rider'];
 const MIN_CAP = {hit: 0.06, ps: 0.07};   // minions never take more than 6% of a hunter's health in one hit, or 7% a second all together
-function arMinion(k, t, x, y, ly, ln) { const M_ = MINION[k], grow = Math.min(1.8, 1 + AR.t / 600), e = arSpawn(k, x, y, {lane: 1}); e.ln = ln || (y < 0 ? 'top' : 'bot');
-  e.team = t; e.lane = 1; e.charm = t === AR.team ? 1e9 : 0; e.hp = e.max = Math.round(M_.hp * (M_.lord ? 1 : grow)); e.mdmg = M_.dmg * (M_.lord ? 1 : Math.min(1.5, 1 + AR.t / 900)); e.msp = M_.sp; e.rng = M_.rng; e.mcd = M_.cd; e.shot = M_.shot; e.ss = M_.ss; e.siege = M_.siege; e.fast = M_.fast; e.lord = M_.lord; e.acd = Math.random() * 0.5; e.ly = ly; e.noDrop = 1; e.boss = false; return e; }
+function arMinion(k, t, x, y, ly, ln) { const M_ = MINION[k], grow = Math.min(1.25, 1 + AR.t / 2400), e = arSpawn(k, x, y, {lane: 1}); e.ln = ln || (y < 0 ? 'top' : 'bot');
+  e.team = t; e.lane = 1; e.charm = t === AR.team ? 1e9 : 0; e.hp = e.max = Math.round(M_.hp * (M_.lord ? 1 : grow)); e.mdmg = M_.dmg; /* attack no longer grows */ e.msp = M_.sp; e.rng = M_.rng; e.mcd = M_.cd; e.shot = M_.shot; e.ss = M_.ss; e.siege = M_.siege; e.fast = M_.fast; e.lord = M_.lord; e.acd = Math.random() * 0.5; e.ly = ly; e.noDrop = 1; e.boss = false; return e; }
 function arWave() { AR.wave++;
   for (const t of [0, 1]) { const s = arSide(t), x0 = s * (LANE.LX - 50);
     if (AR.lordFor[t]) { AR.lordFor[t] = 0; const ln = AR.wave % 2 ? 'top' : 'bot', x = s * (LANE.LX - 70); arMinion('warden', t, x, laneY(x, ln), 0, ln); arBroadcastFeed(`The SKELETON LORD marches for ${TEAMN[t]}!`); }
